@@ -22,7 +22,8 @@ This document records Code0 configuration, usage activities, findings and indepe
 | Extension Setup | Completed |
 
 
-## 3. Activity 1: Repository Understanding and Architecture Verification
+
+# Stage-0: Repository Understanding and Architecture Verification
 
 ### Objective
 
@@ -69,6 +70,8 @@ Screenshots documenting Code0 configuration and development activities are maint
 
 `docs/evidence/code0/`
 
+![Map exploration screenshot](/docs/evidence/code0/cz_01.png)
+
 ## 6. Responsible AI Usage
 
 Code0 is used as a development assistance tool rather than an autonomous replacement for developer decision-making.
@@ -89,3 +92,157 @@ Code0 has been successfully installed, authenticated and configured in the PreFl
 It is being used to support repository understanding and architecture verification.
 
 The findings, accepted recommendations, rejected recommendations and independent verification results will be documented as the architecture review activity progresses.
+
+
+
+## Stage 1 — Project and Component Registry
+
+### Objective
+
+Review the Project and Component Mongoose models and their Express APIs to identify data integrity issues and improve validation of ObjectId references and component dependencies.
+
+### Prompt Used
+
+> Review the Project and Component Mongoose models and their Express APIs.
+>
+> Help implement validation for ObjectId references, project existence, duplicate component names, self-dependencies and cross-project dependencies.
+>
+> Explain why Mongoose references alone do not enforce referential integrity. Identify edge cases and propose API tests. Keep the implementation consistent with the existing controller-service architecture.
+
+### AI Response Summary
+
+Code0 reviewed the existing Mongoose models, Express routes, Zod schemas, and component service.
+
+The review identified the following existing responsibilities:
+
+**Project Model**
+- Stores project name, description, and repository URL.
+- Validates field types and HTTP/HTTPS repository URLs.
+- Does not enforce unique project names.
+
+**Component Model**
+- Stores `projectId` and `dependsOn` as ObjectId references.
+- Enforces required fields and enum values.
+- Uses a compound unique index on `{ projectId, name }`.
+- Component names are trimmed but remain case-sensitive.
+
+**Express APIs**
+- Project APIs support create, list, get, and update.
+- Component APIs support nested creation/listing and individual get, update, and delete operations.
+- Zod validates route parameters and request bodies.
+- Project deletion is not implemented.
+
+**Component Service**
+- Verifies parent project existence.
+- Checks dependency IDs for duplicates.
+- Validates dependency existence and project ownership.
+- Prevents direct self-dependencies during updates.
+- Blocks deletion when components, releases, or incidents reference a component.
+
+### Key Technical Findings
+
+#### 1. Mongoose References and Referential Integrity
+
+Mongoose `ref` and `populate()` provide document-reference functionality but do not enforce foreign-key constraints.
+
+MongoDB does not automatically prevent:
+
+- Deleted projects leaving orphaned component references.
+- Deleted components leaving dependency references.
+- Components referencing dependencies from another project.
+- Concurrent requests creating duplicate component names.
+- Referenced components being deleted or moved.
+
+Application-level service validation is therefore necessary.
+
+#### 2. Identified Edge Cases
+
+- Invalid or malformed ObjectIds.
+- Missing parent projects.
+- Missing dependency components.
+- Duplicate dependency IDs.
+- Duplicate component names.
+- Case-sensitive duplicate names.
+- Direct self-dependencies.
+- Indirect dependency cycles.
+- Concurrent dependency creation and deletion.
+- Concurrent duplicate-name creation.
+- Component deletion while referenced.
+- Attempts to change a component's project through update requests.
+
+### Proposed Improvements
+
+Code0 recommended maintaining the existing controller-service architecture.
+
+Recommended changes:
+
+1. Add shared ObjectId validation and status helpers.
+2. Validate project existence during component creation and listing.
+3. Validate component existence during get, update, and delete.
+4. Check duplicate component names before creation and updates.
+5. Keep the compound unique index for database-level race protection.
+6. Validate dependency existence in a single database query.
+7. Reject duplicate dependency IDs.
+8. Reject self-dependencies.
+9. Detect indirect dependency cycles through graph traversal.
+10. Preserve project ownership restrictions.
+11. Return appropriate HTTP status codes.
+12. Protect deletion when component references exist.
+
+### API Testing Recommendations
+
+The following integration test cases were identified:
+
+| Scenario | Expected Status |
+|---|---|
+| Create component with valid project and dependencies | 201 |
+| Invalid project ObjectId | 400 |
+| Invalid component ObjectId | 400 |
+| Missing project | 404 |
+| Missing dependency | 400 |
+| Cross-project dependency | 400 |
+| Duplicate dependency IDs | 400 |
+| Self-dependency | 400 |
+| Indirect dependency cycle | 400 |
+| Duplicate component name in same project | 409 |
+| Same component name in another project | 201 |
+| Update with valid dependencies | 200 |
+| Attempt to change projectId | 400 |
+| Delete referenced component | 409 |
+| Delete unreferenced component | 200 |
+| Unknown component | 404 |
+
+### Testing Tools
+
+The existing project testing environment includes:
+
+- Vitest
+- Supertest
+- mongodb-memory-server
+
+These tools can be used for API integration testing against Express and Mongoose.
+
+### Additional Exploration — Maps
+
+During Stage 1, map-related functionality was also explored.
+
+Map screenshots can be attached to this documentation as supplementary evidence of the exploration.
+
+**Attachments:**
+![Map exploration screenshot](/docs/evidence/code0/cz_02.png)
+### Conclusion
+
+Code0 was used as an AI-assisted development and code-review tool to examine the Project and Component registry architecture.
+
+The review highlighted the distinction between Mongoose document references and actual referential integrity, identified dependency validation edge cases, and proposed improvements to service-level validation and API testing.
+
+The recommendations provide a foundation for maintaining consistent project-component relationships as PreFlight expands into release and incident management.
+
+### Development Record
+
+- Project: PreFlight
+- Stage: 1 — Project and Component Registry
+- Branch: `feature/project-registry`
+- AI tool: Code0
+- Activity: Data modeling review, API validation analysis, edge-case identification, testing recommendations
+- Documentation status: Recorded
