@@ -167,3 +167,21 @@ describe("getAffectedComponents", () => {
     ).toThrow("Target component ID is required");
   });
 });
+// Stage 3 regression coverage: traversal direction and shortest path.
+describe("graph regression cases", () => {
+  it("does not traverse upstream dependencies", () => {
+    expect(getAffectedComponents(components, "frontend")).toEqual([]);
+  });
+
+  it("uses the shortest depth when direct and indirect paths overlap", () => {
+    const graph = [
+      { _id: "A", dependsOn: ["B", "C"] },
+      { _id: "B", dependsOn: ["C"] },
+      { _id: "C", dependsOn: [] },
+    ];
+    expect(getAffectedComponents(graph, "C")).toEqual([
+      { componentId: "A", depth: 1 },
+      { componentId: "B", depth: 1 },
+    ]);
+  });
+});
