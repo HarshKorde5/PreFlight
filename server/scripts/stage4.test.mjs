@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {generateChecklist} from '../src/engines/checklist.engine.js';
+import {validateApproval,assertStatus} from '../src/engines/release-gate.engine.js';
+const context={component:{type:'service'},affected:[],risk:{level:'low'},incidents:[]};
+test('cold start',()=>assert.equal(generateChecklist(context).length,3));
+test('conditional checks',()=>assert.equal(generateChecklist({...context,component:{type:'database'},affected:[{}],risk:{level:'high'}}).length,6));
+test('resolved checks persist and deduplicate',()=>{const incidents=[{_id:'1',status:'resolved',preventionCheck:'Confirm JWT_SECRET is set',createdAt:'2020-01-01'},{_id:'2',status:'resolved',preventionCheck:' confirm  jwt_secret is set '},{_id:'3',status:'open',preventionCheck:'Ignore me'}];const items=generateChecklist({...context,incidents});assert.equal(items.length,4);assert.deepEqual(items[3].sourceIncidentIds,['1','2']);assert.equal(items[3].completed,false);assert.equal(items[3].key,generateChecklist({...context,incidents:incidents.reverse()})[3].key)});
+test('baseline dedup retains provenance',()=>{const items=generateChecklist({...context,incidents:[{_id:'1',status:'resolved',preventionCheck:'verify relevant tests pass'}]});assert.equal(items.length,3);assert.deepEqual(items[0].sourceIncidentIds,['1'])});
+const r={status:'assessed',assessmentHash:'a',riskSnapshot:{level:'high'},checklist:[{required:true,completed:true}]};
+test('high risk reason required',()=>assert.throws(()=>validateApproval(r,' ','a'),{status:409}));
+test('stale assessment blocked',()=>assert.throws(()=>validateApproval(r,'reason','b'),{status:409}));
+test('incomplete checklist blocked even low risk',()=>assert.throws(()=>validateApproval({...r,riskSnapshot:{level:'low'},checklist:[{required:true,completed:false}]},'','a'),{status:409}));
+test('valid approval and terminal guard',()=>{assert.doesNotThrow(()=>validateApproval(r,'reason','a'));assert.throws(()=>assertStatus({...r,status:'failed'},'approved'),{status:409})});

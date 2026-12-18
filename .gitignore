@@ -69,3 +69,6 @@ temp/
 **/mongo-data/
 **/mongodb-data/
 **/data/db/
+
+PROJECT_CONTEXT.md
+.gitignore
