@@ -246,3 +246,37 @@ The recommendations provide a foundation for maintaining consistent project-comp
 - AI tool: Code0
 - Activity: Data modeling review, API validation analysis, edge-case identification, testing recommendations
 - Documentation status: Recorded
+
+## Stage 3 — Code0 activity 3
+
+```
+Review the existing PreFlight graph and risk engines:
+
+- server/src/engines/graph.engine.js
+- server/src/engines/risk.engine.js
+- server/src/engines/graph.engine.test.js
+- server/src/engines/risk.engine.test.js
+
+Review the existing Vitest tests and identify missing or incorrect test cases covering:
+
+1. Reverse dependency direction.
+2. Transitive dependency impact.
+3. Duplicate dependency paths.
+4. Circular dependencies and target exclusion.
+5. Exact risk threshold boundaries.
+6. Individual risk signal caps.
+7. Maximum total score of 100.
+8. Preservation of raw reason points when the total exceeds 100.
+9. Invalid input handling.
+10. An isolated critical target with an open incident.
+
+Explain the expected output of each suggested test and identify incorrect assumptions in the current implementation.
+
+Do not change the agreed scoring weights, graph traversal algorithm or application architecture.
+
+Do not introduce database queries into the risk engine. Historical incident filtering and previous release selection belong to the service layer.
+
+Propose focused changes only. Explain them before modifying any files.
+```
+
+![Map exploration screenshot](/docs/evidence/code0/cz_03.png)
