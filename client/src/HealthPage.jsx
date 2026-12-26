@@ -60,16 +60,7 @@ export default function HealthPage() {
 
   return (
     <>
-      <header>
-        <div className="brand"><img src="/plane.svg" alt="" />PreFlight</div>
-        <div className="environment">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="13" rx="2" />
-            <path d="M12 17v4m-4 0h8" />
-          </svg>
-          Local development
-        </div>
-      </header>
+      <title>System health · PreFlight</title>
 
       <main>
         <div className="toolbar">

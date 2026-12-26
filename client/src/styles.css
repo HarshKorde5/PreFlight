@@ -145,3 +145,31 @@ li + li { border-top: 1px solid #e6ebf1; }
   li p, code { font-size: 0.79rem; }
   .badge { font-size: 0.77rem; padding: 5px 8px; gap: 5px; }
 }
+
+/* Shared navigation */
+nav {
+  display: flex;
+  align-self: stretch;
+  gap: 24px;
+  margin: -19px auto -19px 5%;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 4px 0;
+  border-bottom: 3px solid transparent;
+  text-decoration: none;
+  color: #54657a;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+nav a:hover, nav a.active { color: #15253b; }
+nav a.active { border-bottom-color: #f45b25; }
+a:focus-visible { outline: 3px solid #2276cc; outline-offset: 3px; }
+
+@media (max-width: 760px) {
+  header { flex-wrap: wrap; padding-block: 14px 0; }
+  nav { order: 1; width: 100%; margin: 0; }
+  nav a { min-height: 45px; font-size: 0.87rem; }
+}
