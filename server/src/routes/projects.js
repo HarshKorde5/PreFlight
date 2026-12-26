@@ -6,6 +6,9 @@ import {
 import {
   createComponent, deleteComponent, listComponents, updateComponent,
 } from '../controllers/components.js'
+import {
+  createIncident, deleteIncident, listIncidents, updateIncident,
+} from '../controllers/incidents.js'
 
 const router = Router()
 
@@ -43,6 +46,13 @@ router.param('componentId', (req, res, next, id) => {
   next()
 })
 
+router.param('incidentId', (req, res, next, id) => {
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    return res.status(400).json({ message: 'Invalid incident ID.' })
+  }
+  next()
+})
+
 router.route('/').get(listProjects).post(createProject)
 router.route('/:projectId')
   .get(getProject)
@@ -53,6 +63,12 @@ router.route('/:projectId/components')
   .post(serializeProjectWrite(forExistingProject(createComponent)))
 router.route('/:projectId/components/:componentId')
   .patch(forExistingProject(updateComponent))
-  .delete(forExistingProject(deleteComponent))
+  .delete(serializeProjectWrite(forExistingProject(deleteComponent)))
+router.route('/:projectId/incidents')
+  .get(forExistingProject(listIncidents))
+  .post(serializeProjectWrite(forExistingProject(createIncident)))
+router.route('/:projectId/incidents/:incidentId')
+  .patch(serializeProjectWrite(forExistingProject(updateIncident)))
+  .delete(serializeProjectWrite(forExistingProject(deleteIncident)))
 
 export default router

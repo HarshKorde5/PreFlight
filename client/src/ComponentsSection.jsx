@@ -13,13 +13,13 @@ function ComponentIcon() {
   )
 }
 
-export default function ComponentsSection({ projectId, disabled, onChanged }) {
-  const [components, setComponents] = useState(null)
+export default function ComponentsSection({
+  projectId, disabled, onChanged, components, setComponents, deleteError, setDeleteError,
+}) {
   const [loadError, setLoadError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [form, setForm] = useState(null)
   const [deleting, setDeleting] = useState(null)
-  const [deleteError, setDeleteError] = useState('')
   const busy = disabled || !!deleting
 
   useEffect(() => {
@@ -28,12 +28,11 @@ export default function ComponentsSection({ projectId, disabled, onChanged }) {
       .then(result => { if (active) setComponents(result) })
       .catch(err => { if (active) setLoadError(err.message) })
     return () => { active = false }
-  }, [projectId, attempt])
+  }, [projectId, attempt, setComponents])
 
   function saved(component) {
     setComponents([component, ...components.filter(item => item._id !== component._id)])
     setForm(null)
-    setDeleteError('')
     onChanged()
   }
 

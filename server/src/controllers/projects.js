@@ -1,5 +1,6 @@
 import Project, { isRepositoryUrl } from '../models/Project.js'
 import Component from '../models/Component.js'
+import Incident from '../models/Incident.js'
 
 const allowedFields = ['name', 'description', 'repositoryUrl']
 
@@ -64,6 +65,9 @@ export function forExistingProject(handler) {
 }
 
 export async function deleteProject(req, res) {
+  if (await Incident.exists({ projectId: req.params.projectId })) {
+    return res.status(409).json({ message: 'Delete all incidents before deleting this project.' })
+  }
   if (await Component.exists({ projectId: req.params.projectId })) {
     return res.status(409).json({ message: 'Delete all components before deleting this project.' })
   }

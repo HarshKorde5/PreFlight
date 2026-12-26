@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ComponentsSection from './ComponentsSection.jsx'
+import IncidentsSection from './IncidentsSection.jsx'
 import ProjectForm from './ProjectForm.jsx'
 import { projectRequest } from './projects.js'
 import './projects.css'
@@ -57,6 +58,13 @@ function ProjectDetails({ project, onEdit }) {
   const navigate = useNavigate()
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
+  const [components, setComponents] = useState(null)
+  const [componentError, setComponentError] = useState('')
+
+  function clearDeleteErrors() {
+    setError('')
+    setComponentError('')
+  }
 
   async function remove() {
     if (deleting || !window.confirm(`Delete “${project.name}”? This cannot be undone.`)) return
@@ -100,7 +108,11 @@ function ProjectDetails({ project, onEdit }) {
         </div>
         {error && <p role="alert" className="error">{error}</p>}
       </section>
-      <ComponentsSection projectId={project._id} disabled={deleting} onChanged={() => setError('')} />
+      <ComponentsSection projectId={project._id} disabled={deleting} onChanged={clearDeleteErrors}
+        components={components} setComponents={setComponents}
+        deleteError={componentError} setDeleteError={setComponentError} />
+      <IncidentsSection projectId={project._id} disabled={deleting} onChanged={clearDeleteErrors}
+        components={components} />
     </>
   )
 }

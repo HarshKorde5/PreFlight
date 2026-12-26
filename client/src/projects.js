@@ -9,6 +9,12 @@ export function componentRequest(method, projectId, componentId, fields) {
   return request(method, path, fields, 'Component')
 }
 
+export function incidentRequest(method, projectId, incidentId, fields) {
+  const list = `/api/projects/${encodeURIComponent(projectId)}/incidents`
+  const path = incidentId ? `${list}/${encodeURIComponent(incidentId)}` : list
+  return request(method, path, fields, 'Incident')
+}
+
 async function request(method, path, fields, resource) {
   let response
   let data

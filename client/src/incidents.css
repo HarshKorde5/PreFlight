@@ -1,0 +1,58 @@
+.incidents { margin-top: 24px; padding: var(--inset); }
+.incidents .toolbar { flex-wrap: wrap; margin-bottom: 0; }
+.incidents h2, .incident-heading, .incident-meta, .incident-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.incidents ul, .empty-incidents {
+  margin-top: 22px;
+  padding: 0;
+  border-top: 1px solid #e5ebf3;
+}
+.empty-incidents { text-align: center; padding-block: 26px 8px; }
+.empty-incidents svg {
+  display: block;
+  margin: 0 auto 12px;
+  width: 44px;
+  padding: 10px;
+  border-radius: 12px;
+  color: #3f648f;
+  background: #eef4fc;
+}
+.incidents li { display: block; padding-block: 22px; }
+.incidents li:last-child { padding-bottom: 0; }
+.incident-heading h3 { flex: 1 1 160px; }
+.incident-heading .badge { padding: 4px 10px; font-size: 0.81rem; }
+.incidents [data-status="Open"] { color: #a23e15; background: #ffefe5; }
+.incidents [data-status="Investigating"] { color: #205898; background: #e7f1fd; }
+.incidents [data-status="Resolved"] { color: #067453; background: #e4f7ef; }
+.incident-meta { margin-top: 6px; font-size: 0.87rem; color: #54657a; }
+.incident-meta [data-severity] { border-left: 1px solid #ced9e6; padding-left: 10px; font-weight: 600; }
+.incidents [data-severity="High"] { color: #b6312b; }
+.incidents [data-severity="Medium"] { color: #895414; }
+.incident-description { white-space: pre-wrap; margin-top: 12px; }
+.resolution { margin-top: 15px; background: #f5f8fc; border-radius: 12px; padding: 16px; }
+.resolution dl { margin: 0; display: grid; grid-template-columns: 145px 1fr; gap: 10px; font-size: 0.9rem; }
+.resolution dt { font-weight: 600; }
+.resolution dd { margin: 0; white-space: pre-wrap; color: #3d5066; }
+.resolution p { margin-top: 14px; font-size: 0.8rem; }
+.incident-actions, .incident-error button, .incidents [role="status"] { margin-top: 16px; }
+.incident-actions button { padding: 10px 14px; }
+.incident-actions button:nth-child(3) { margin-left: auto; }
+.incidents select { background: white; }
+.incidents textarea[aria-invalid="true"] { border-color: #bf3529; }
+
+@media (max-width: 540px) {
+  .incident-actions { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .incident-actions button { justify-content: center; min-height: 40px; }
+  .incident-actions button:nth-child(3) { margin-left: 0; }
+  .incident-actions button:nth-child(3):last-child { grid-column: 1 / -1; }
+  .resolution dl { grid-template-columns: 1fr; gap: 3px; }
+  .resolution dt:not(:first-child) { margin-top: 9px; }
+  .incident-heading .badge { margin-left: 0; }
+}
+@media (max-width: 460px) {
+  .incidents .toolbar button { width: 100%; justify-content: center; margin-top: 6px; }
+}

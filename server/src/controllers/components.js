@@ -1,4 +1,5 @@
 import Component, { componentTypes, criticalities } from '../models/Component.js'
+import Incident from '../models/Incident.js'
 
 const allowedFields = ['name', 'type', 'criticality', 'description']
 
@@ -55,6 +56,9 @@ export async function updateComponent(req, res) {
 
 export async function deleteComponent(req, res) {
   const { projectId, componentId } = req.params
+  if (await Incident.exists({ projectId, componentId })) {
+    return res.status(409).json({ message: 'This component is still referenced by an incident.' })
+  }
   const component = await Component.findOneAndDelete({ _id: componentId, projectId })
   if (!component) return res.status(404).json({ message: 'Component not found.' })
   res.status(204).end()
