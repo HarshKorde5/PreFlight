@@ -1,6 +1,7 @@
 import Project, { isRepositoryUrl } from '../models/Project.js'
 import Component from '../models/Component.js'
 import Incident from '../models/Incident.js'
+import Release from '../models/Release.js'
 
 const allowedFields = ['name', 'description', 'repositoryUrl']
 
@@ -65,6 +66,9 @@ export function forExistingProject(handler) {
 }
 
 export async function deleteProject(req, res) {
+  if (await Release.exists({ projectId: req.params.projectId })) {
+    return res.status(409).json({ message: 'A project with release history cannot be deleted.' })
+  }
   if (await Incident.exists({ projectId: req.params.projectId })) {
     return res.status(409).json({ message: 'Delete all incidents before deleting this project.' })
   }

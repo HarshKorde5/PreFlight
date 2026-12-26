@@ -3,6 +3,7 @@ import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import './styles.css'
 import HealthPage from './HealthPage.jsx'
 import ProjectsPage from './ProjectsPage.jsx'
+import ReleasePage from './ReleasePage.jsx'
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
@@ -34,6 +35,7 @@ createRoot(document.getElementById('root')).render(
       <Route path="/" element={<HealthPage />} />
       <Route path="/projects" element={<ProjectsPage />} />
       <Route path="/projects/:projectId" element={<ProjectsPage />} />
+      <Route path="/projects/:projectId/releases/:releaseId" element={<ReleasePage />} />
     </Routes>
   </BrowserRouter>,
 )

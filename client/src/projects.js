@@ -15,6 +15,13 @@ export function incidentRequest(method, projectId, incidentId, fields) {
   return request(method, path, fields, 'Incident')
 }
 
+export function releaseRequest(method, projectId, releaseId, fields, itemId) {
+  let path = `/api/projects/${encodeURIComponent(projectId)}/releases`
+  if (releaseId) path += '/' + encodeURIComponent(releaseId)
+  if (method === 'PATCH') path += itemId ? '/checklist/' + encodeURIComponent(itemId) : '/status'
+  return request(method, path, fields, 'Release')
+}
+
 async function request(method, path, fields, resource) {
   let response
   let data

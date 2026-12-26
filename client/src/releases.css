@@ -1,0 +1,91 @@
+.releases, .release-summary, .release-checklist { padding: var(--inset); }
+.releases, .release-checklist { margin-top: 24px; scroll-margin-top: 24px; }
+.releases .toolbar, .release-checklist .toolbar { flex-wrap: wrap; margin: 0; }
+.releases h2, .release-link, .release-meta, .release-heading, .release-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.releases ul, .empty-releases {
+  margin-top: 22px;
+  border-top: 1px solid #e5ebf3;
+  padding: 0;
+}
+.releases li { padding: 0; }
+.releases select { background: white; }
+.releases textarea[aria-invalid="true"] { border-color: #bf3529; }
+.release-error button, .releases [role="status"] { margin-top: 15px; }
+.empty-releases { padding-block: 26px 8px; text-align: center; }
+.release-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #eef4fc;
+  color: #3f648f;
+  font-size: 1.2rem;
+}
+.empty-releases .release-icon { margin: 0 auto 12px; }
+.release-link {
+  width: 100%;
+  padding: 20px 0;
+  gap: 15px;
+  text-decoration: none;
+  color: inherit;
+}
+.releases li:last-child .release-link { padding-bottom: 0; }
+.release-link:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+.release-link > svg { width: 18px; color: #536680; }
+.release-info { flex: 1; min-width: 0; }
+.release-info h3 span { font-weight: 500; }
+.release-meta { font-size: 0.84rem; color: #54657a; margin-top: 6px; }
+.release-meta [data-risk] { font-weight: 650; }
+.release-meta [data-risk="Low"] { color: #067453; }
+.release-meta [data-risk="Medium"] { color: #895414; }
+.release-meta [data-risk="High"] { color: #b6312b; }
+:is(.releases, .release-summary) [data-status="Ready"] { color: #205898; background: #e7f1fd; }
+:is(.releases, .release-summary) [data-status="Successful"] { color: #067453; background: #e4f7ef; }
+:is(.releases, .release-summary) [data-status="Failed"] { color: #b6312b; background: #fff0ed; }
+.release-heading h1 { flex: 1 1 160px; min-width: 0; }
+.release-context { font-weight: 600; }
+.release-changes { white-space: pre-wrap; color: #273e5c; margin: 20px 0; font-size: 1rem; }
+.release-summary .release-meta { border-top: 1px solid #e5ebf3; padding-top: 16px; }
+.release-summary time { margin-left: auto; }
+.release-checklist .toolbar span, .release-checklist small { color: #54657a; font-size: 0.89rem; }
+.release-checklist progress { display: block; width: 100%; height: 10px; margin: 16px 0 10px; accent-color: #0a8761; }
+.release-checklist ul { padding: 0; }
+.release-checklist li { padding: 0; }
+.release-page .release-checklist label {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin: 0;
+  padding: 16px 0;
+  cursor: pointer;
+}
+.release-page .release-checklist label:has(:disabled) { cursor: default; }
+.release-page .release-checklist input { accent-color: #067453; flex: none; width: 19px; height: 19px; padding: 0; margin: 2px 0; }
+.release-page .release-checklist label span { color: #243b59; font-size: 0.98rem; font-weight: 500; }
+.release-page .release-checklist input:checked + span { color: #067453; }
+.release-actions { margin-top: 10px; border-top: 1px solid #e5ebf3; padding-top: 20px; }
+.release-actions p { margin: 0; flex: 1 1 240px; }
+.release-actions button:disabled { cursor: default; opacity: 0.55; }
+.release-error { margin: 14px 0; }
+
+@media (max-width: 620px) {
+  .release-link { gap: 8px; }
+  .release-link .release-icon { display: none; }
+  .release-link .release-meta { gap: 4px 10px; }
+  .release-link time { width: 100%; }
+  .release-summary time { margin-left: 0; }
+  .release-actions p { flex-basis: 100%; }
+  .release-actions button { flex: 1 1 auto; justify-content: center; }
+}
+@media (max-width: 460px) {
+  .releases .toolbar button { width: 100%; justify-content: center; margin-top: 6px; }
+  .release-link > svg { display: none; }
+  .release-summary .release-meta { gap: 6px 10px; }
+}

@@ -9,6 +9,9 @@ import {
 import {
   createIncident, deleteIncident, listIncidents, updateIncident,
 } from '../controllers/incidents.js'
+import {
+  createRelease, getRelease, listReleases, updateChecklistItem, updateReleaseStatus,
+} from '../controllers/releases.js'
 
 const router = Router()
 
@@ -53,6 +56,20 @@ router.param('incidentId', (req, res, next, id) => {
   next()
 })
 
+router.param('releaseId', (req, res, next, id) => {
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    return res.status(400).json({ message: 'Invalid release ID.' })
+  }
+  next()
+})
+
+router.param('itemId', (req, res, next, id) => {
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    return res.status(400).json({ message: 'Invalid checklist item ID.' })
+  }
+  next()
+})
+
 router.route('/').get(listProjects).post(createProject)
 router.route('/:projectId')
   .get(getProject)
@@ -70,5 +87,11 @@ router.route('/:projectId/incidents')
 router.route('/:projectId/incidents/:incidentId')
   .patch(serializeProjectWrite(forExistingProject(updateIncident)))
   .delete(serializeProjectWrite(forExistingProject(deleteIncident)))
+router.route('/:projectId/releases')
+  .get(forExistingProject(listReleases))
+  .post(serializeProjectWrite(forExistingProject(createRelease)))
+router.get('/:projectId/releases/:releaseId', forExistingProject(getRelease))
+router.patch('/:projectId/releases/:releaseId/checklist/:itemId', forExistingProject(updateChecklistItem))
+router.patch('/:projectId/releases/:releaseId/status', forExistingProject(updateReleaseStatus))
 
 export default router

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ComponentsSection from './ComponentsSection.jsx'
 import IncidentsSection from './IncidentsSection.jsx'
+import ReleasesSection from './ReleasesSection.jsx'
 import ProjectForm from './ProjectForm.jsx'
 import { projectRequest } from './projects.js'
 import './projects.css'
@@ -113,6 +114,7 @@ function ProjectDetails({ project, onEdit }) {
         deleteError={componentError} setDeleteError={setComponentError} />
       <IncidentsSection projectId={project._id} disabled={deleting} onChanged={clearDeleteErrors}
         components={components} />
+      <ReleasesSection projectId={project._id} components={components} disabled={deleting} />
     </>
   )
 }
