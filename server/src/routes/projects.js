@@ -1,10 +1,33 @@
 import { Router } from 'express'
 import mongoose from 'mongoose'
 import {
-  createProject, deleteProject, getProject, listProjects, updateProject,
+  createProject, deleteProject, forExistingProject, getProject, listProjects, updateProject,
 } from '../controllers/projects.js'
+import {
+  createComponent, deleteComponent, listComponents, updateComponent,
+} from '../controllers/components.js'
 
 const router = Router()
+
+// In this single API process, keep the parent/child checks and their writes together.
+// Otherwise a project could be deleted between checking it and inserting its first component.
+const pendingWrites = new Map()
+
+function serializeProjectWrite(handler) {
+  return async (req, res) => {
+    const key = req.params.projectId.toLowerCase()
+    const previous = pendingWrites.get(key)
+    const { promise, resolve } = Promise.withResolvers()
+    pendingWrites.set(key, promise)
+    if (previous) await previous
+    try {
+      await handler(req, res)
+    } finally {
+      resolve()
+      if (pendingWrites.get(key) === promise) pendingWrites.delete(key)
+    }
+  }
+}
 
 router.param('projectId', (req, res, next, id) => {
   if (!mongoose.isObjectIdOrHexString(id)) {
@@ -13,7 +36,23 @@ router.param('projectId', (req, res, next, id) => {
   next()
 })
 
+router.param('componentId', (req, res, next, id) => {
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    return res.status(400).json({ message: 'Invalid component ID.' })
+  }
+  next()
+})
+
 router.route('/').get(listProjects).post(createProject)
-router.route('/:projectId').get(getProject).patch(updateProject).delete(deleteProject)
+router.route('/:projectId')
+  .get(getProject)
+  .patch(updateProject)
+  .delete(serializeProjectWrite(deleteProject))
+router.route('/:projectId/components')
+  .get(forExistingProject(listComponents))
+  .post(serializeProjectWrite(forExistingProject(createComponent)))
+router.route('/:projectId/components/:componentId')
+  .patch(forExistingProject(updateComponent))
+  .delete(forExistingProject(deleteComponent))
 
 export default router

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import ComponentsSection from './ComponentsSection.jsx'
 import ProjectForm from './ProjectForm.jsx'
 import { projectRequest } from './projects.js'
 import './projects.css'
@@ -71,33 +72,36 @@ function ProjectDetails({ project, onEdit }) {
   }
 
   return (
-    <section className="project-details">
-      <div className="project-heading">
-        <FolderIcon />
-        <h1>{project.name}</h1>
-        <button type="button" disabled={deleting} onClick={() => { setError(''); onEdit() }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm10-10 4 4" />
-          </svg>
-          Edit project
-        </button>
-      </div>
-      <dl>
-        <dt>Description</dt>
-        <dd>{project.description || 'No description'}</dd>
-        <dt>Repository</dt>
-        <dd>{project.repositoryUrl
-          ? <a href={project.repositoryUrl} target="_blank" rel="noreferrer">{project.repositoryUrl}</a>
-          : 'No repository URL'}</dd>
-      </dl>
-      <div className="detail-footer">
-        <div>Created {dateLabel(project.createdAt)} · Updated {dateLabel(project.updatedAt)}</div>
-        <button className="secondary danger" type="button" disabled={deleting} onClick={remove}>
-          {deleting ? 'Deleting…' : 'Delete project'}
-        </button>
-      </div>
-      {error && <p role="alert" className="error">{error}</p>}
-    </section>
+    <>
+      <section className="project-details">
+        <div className="project-heading">
+          <FolderIcon />
+          <h1>{project.name}</h1>
+          <button type="button" disabled={deleting} onClick={() => { setError(''); onEdit() }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm10-10 4 4" />
+            </svg>
+            Edit project
+          </button>
+        </div>
+        <dl>
+          <dt>Description</dt>
+          <dd>{project.description || 'No description'}</dd>
+          <dt>Repository</dt>
+          <dd>{project.repositoryUrl
+            ? <a href={project.repositoryUrl} target="_blank" rel="noreferrer">{project.repositoryUrl}</a>
+            : 'No repository URL'}</dd>
+        </dl>
+        <div className="detail-footer">
+          <div>Created {dateLabel(project.createdAt)} · Updated {dateLabel(project.updatedAt)}</div>
+          <button className="secondary danger" type="button" disabled={deleting} onClick={remove}>
+            {deleting ? 'Deleting…' : 'Delete project'}
+          </button>
+        </div>
+        {error && <p role="alert" className="error">{error}</p>}
+      </section>
+      <ComponentsSection projectId={project._id} disabled={deleting} onChanged={() => setError('')} />
+    </>
   )
 }
 

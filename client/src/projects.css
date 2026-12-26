@@ -90,7 +90,7 @@
   font-weight: 600;
 }
 .projects label span { color: #54657a; font-weight: 400; }
-.projects input, .projects textarea {
+.projects input, .projects textarea, .projects select {
   display: block;
   width: 100%;
   padding: 11px 12px;
@@ -100,8 +100,8 @@
   resize: vertical;
   color: inherit;
 }
-.projects :is(input, textarea):focus { outline: 2px solid #2276cc; outline-offset: 1px; }
-.projects input[aria-invalid="true"] { border-color: #bf3529; }
+.projects :is(input, textarea, select):focus { outline: 2px solid #2276cc; outline-offset: 1px; }
+.projects :is(input, select)[aria-invalid="true"] { border-color: #bf3529; }
 .projects .error { color: #b02d23; margin-top: 8px; }
 .actions { justify-content: flex-end; margin-top: 26px; }
 .projects .secondary {

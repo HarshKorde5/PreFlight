@@ -1,5 +1,15 @@
-export async function projectRequest(method, id, fields) {
+export function projectRequest(method, id, fields) {
   const path = id ? `/api/projects/${encodeURIComponent(id)}` : '/api/projects'
+  return request(method, path, fields, 'Project')
+}
+
+export function componentRequest(method, projectId, componentId, fields) {
+  const list = `/api/projects/${encodeURIComponent(projectId)}/components`
+  const path = componentId ? `${list}/${encodeURIComponent(componentId)}` : list
+  return request(method, path, fields, 'Component')
+}
+
+async function request(method, path, fields, resource) {
   let response
   let data
   try {
@@ -14,8 +24,8 @@ export async function projectRequest(method, id, fields) {
     data = await response.json()
   } catch {
     // An offline Express server can leave the Vite proxy with an empty response.
-    throw new Error('Could not reach the projects API. Check system health and try again.')
+    throw new Error(`Could not reach the ${resource.toLowerCase()}s API. Check system health and try again.`)
   }
-  if (!response.ok) throw new Error(data.message || 'Project request failed.')
+  if (!response.ok) throw new Error(data.message || `${resource} request failed.`)
   return data
 }

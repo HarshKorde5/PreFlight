@@ -1,4 +1,5 @@
 import Project, { isRepositoryUrl } from '../models/Project.js'
+import Component from '../models/Component.js'
 
 const allowedFields = ['name', 'description', 'repositoryUrl']
 
@@ -54,7 +55,18 @@ export async function updateProject(req, res) {
   res.json(project)
 }
 
+export function forExistingProject(handler) {
+  return async (req, res) => {
+    const exists = await Project.exists({ _id: req.params.projectId })
+    if (!exists) return res.status(404).json({ message: 'Project not found.' })
+    return handler(req, res)
+  }
+}
+
 export async function deleteProject(req, res) {
+  if (await Component.exists({ projectId: req.params.projectId })) {
+    return res.status(409).json({ message: 'Delete all components before deleting this project.' })
+  }
   const project = await Project.findByIdAndDelete(req.params.projectId)
   if (!project) return res.status(404).json({ message: 'Project not found.' })
   res.status(204).end()
