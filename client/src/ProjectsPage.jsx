@@ -1,24 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import ComponentsSection from './ComponentsSection.jsx'
-import IncidentsSection from './IncidentsSection.jsx'
-import ReleasesSection from './ReleasesSection.jsx'
+import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
+import ProjectHeader, { FolderIcon } from './ProjectHeader.jsx'
 import ProjectForm from './ProjectForm.jsx'
-import { projectRequest } from './projects.js'
+import { componentRequest, incidentRequest, projectRequest, releaseRequest } from './projects.js'
 import './projects.css'
 
 function dateLabel(value) {
   return new Date(value).toLocaleDateString('en-GB', { dateStyle: 'medium' })
-}
-
-function FolderIcon() {
-  return (
-    <svg className="folder" viewBox="0 0 40 34" aria-hidden="true">
-      <path fill="#df501f" d="M2 7a4 4 0 0 1 4-4h10l5 5h12a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4Z" />
-      <rect fill="#ffe6d3" x="6" y="11" width="27" height="11" rx="2" />
-      <path fill="#ff894f" d="M3 28 6 17a3.5 3.5 0 0 1 3-2.5h27a2.5 2.5 0 0 1 2.4 3L36 28a4 4 0 0 1-4 3H6a3 3 0 0 1-3-3Z" />
-    </svg>
-  )
 }
 
 function ProjectList({ projects, onCreate }) {
@@ -55,83 +43,48 @@ function ProjectList({ projects, onCreate }) {
   )
 }
 
-function ProjectDetails({ project, onEdit }) {
-  const navigate = useNavigate()
-  const [deleting, setDeleting] = useState(false)
+// Each request can fail or retry without discarding the other lists.
+function useProjectData(request, projectId) {
+  const [data, setData] = useState(null)
   const [error, setError] = useState('')
-  const [components, setComponents] = useState(null)
-  const [componentError, setComponentError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
-  function clearDeleteErrors() {
+  useEffect(() => {
+    let active = true
+    request('GET', projectId)
+      .then(result => { if (active) setData(result) })
+      .catch(err => { if (active) setError(err.message) })
+    return () => { active = false }
+  }, [request, projectId, attempt])
+
+  function retry() {
     setError('')
-    setComponentError('')
+    setAttempt(value => value + 1)
   }
 
-  async function remove() {
-    if (deleting || !window.confirm(`Delete “${project.name}”? This cannot be undone.`)) return
-    setDeleting(true)
-    setError('')
-    try {
-      await projectRequest('DELETE', project._id)
-      navigate('/projects', { replace: true })
-    } catch (err) {
-      setError(err.message)
-      setDeleting(false)
-    }
-  }
+  return { data, setData, error, retry }
+}
+
+function ProjectWorkspace({ project, onEdit }) {
+  const [deleted, setDeleted] = useState(false)
+  const components = useProjectData(componentRequest, project._id)
+  const incidents = useProjectData(incidentRequest, project._id)
+  const releases = useProjectData(releaseRequest, project._id)
+
+  // A delayed delete must never navigate away from a different project.
+  if (deleted) return <Navigate to="/projects" replace />
 
   return (
     <>
-      <section className="project-details">
-        <div className="project-heading">
-          <FolderIcon />
-          <h1>{project.name}</h1>
-          <button type="button" disabled={deleting} onClick={() => { setError(''); onEdit() }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm10-10 4 4" />
-            </svg>
-            Edit project
-          </button>
-        </div>
-        <dl>
-          <dt>Description</dt>
-          <dd>{project.description || 'No description'}</dd>
-          <dt>Repository</dt>
-          <dd>{project.repositoryUrl
-            ? <a href={project.repositoryUrl} target="_blank" rel="noreferrer">{project.repositoryUrl}</a>
-            : 'No repository URL'}</dd>
-        </dl>
-        <div className="detail-footer">
-          <div>Created {dateLabel(project.createdAt)} · Updated {dateLabel(project.updatedAt)}</div>
-          <button className="secondary danger" type="button" disabled={deleting} onClick={remove}>
-            {deleting ? 'Deleting…' : 'Delete project'}
-          </button>
-        </div>
-        {error && <p role="alert" className="error">{error}</p>}
-      </section>
-      <ComponentsSection projectId={project._id} disabled={deleting} onChanged={clearDeleteErrors}
-        components={components} setComponents={setComponents}
-        deleteError={componentError} setDeleteError={setComponentError} />
-      <IncidentsSection projectId={project._id} disabled={deleting} onChanged={clearDeleteErrors}
-        components={components} />
-      <ReleasesSection projectId={project._id} components={components} disabled={deleting} />
+      <ProjectHeader projectId={project._id} name={project.name} />
+      <Outlet context={{ project, onEdit, onDeleted: () => setDeleted(true), components, incidents, releases }} />
     </>
   )
 }
 
 function ProjectView({ projectId }) {
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
+  const { data, setData, error, retry } = useProjectData(projectRequest, projectId)
   const [showForm, setShowForm] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    projectRequest('GET', projectId)
-      .then(result => { if (active) setData(result) })
-      .catch(err => { if (active) setError(err.message) })
-    return () => { active = false }
-  }, [projectId, attempt])
 
   function saved(project) {
     setData(projectId ? project : [project, ...data])
@@ -146,15 +99,12 @@ function ProjectView({ projectId }) {
         <section className="project-error">
           <h2>Could not load {projectId ? 'project' : 'projects'}</h2>
           <p role="alert">{error}</p>
-          <button type="button" onClick={() => {
-            setError('')
-            setAttempt(attempt + 1)
-          }}>Retry</button>
+          <button type="button" onClick={retry}>Retry</button>
         </section>
       ) : !data ? (
         <p role="status">Loading {projectId ? 'project' : 'projects'}…</p>
       ) : projectId ? (
-        <ProjectDetails project={data} onEdit={() => setShowForm(true)} />
+        <ProjectWorkspace project={data} onEdit={() => setShowForm(true)} />
       ) : (
         <ProjectList projects={data} onCreate={() => setShowForm(true)} />
       )}
@@ -167,6 +117,13 @@ function ProjectView({ projectId }) {
 
 export default function ProjectsPage() {
   const { projectId } = useParams()
-  // Reset the loaded data and open form when moving between projects and the list.
+  const { hash, pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+
+  // Keep the release history links from earlier versions working.
+  if (projectId && hash === '#releases') {
+    return <Navigate replace to={`/projects/${encodeURIComponent(projectId)}/releases`} />
+  }
+  // Reset every list and form when the active project changes.
   return <ProjectView key={projectId} projectId={projectId} />
 }

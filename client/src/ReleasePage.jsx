@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { componentRequest, projectRequest, releaseRequest } from './projects.js'
+import ProjectHeader from './ProjectHeader.jsx'
 import './releases.css'
 
 function ReleaseChecklist({ release, onSaved, onReload }) {
@@ -110,7 +111,12 @@ function ReleaseDetails({ projectId, releaseId }) {
   return (
     <main className="projects release-page">
       <title>{release ? `${release.version} · ${projectName} · PreFlight` : 'Release · PreFlight'}</title>
-      <Link className="back-link" to={`/projects/${encodeURIComponent(projectId)}#releases`}>← Release history</Link>
+      <Link className="back-link" to="/projects">← All projects</Link>
+      {projectName && <ProjectHeader projectId={projectId} name={projectName} />}
+      <div className="release-path">
+        <Link to={`/projects/${encodeURIComponent(projectId)}/releases`}>Release history</Link>
+        <span aria-hidden="true">/</span> Release details
+      </div>
       {error ? (
         <section className="project-error">
           <h2>Could not load release</h2>
@@ -123,10 +129,10 @@ function ReleaseDetails({ projectId, releaseId }) {
         <>
           <section className="release-summary">
             <div className="release-heading">
-              <h1>{release.version}</h1>
+              <h2>{release.version}</h2>
               <span className="badge" role="status" data-status={release.status}>{release.status}</span>
             </div>
-            <p className="release-context">{projectName} / {componentName}</p>
+            <p className="release-context">{componentName}</p>
             <p className="release-changes">{release.changeSummary}</p>
             <div className="release-meta">
               <span data-risk={release.riskLevel}>{release.riskLevel} risk</span>

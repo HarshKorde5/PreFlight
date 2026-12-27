@@ -48,7 +48,9 @@
 :is(.releases, .release-summary) [data-status="Ready"] { color: #205898; background: #e7f1fd; }
 :is(.releases, .release-summary) [data-status="Successful"] { color: #067453; background: #e4f7ef; }
 :is(.releases, .release-summary) [data-status="Failed"] { color: #b6312b; background: #fff0ed; }
-.release-heading h1 { flex: 1 1 160px; min-width: 0; }
+.release-heading h2 { flex: 1 1 160px; min-width: 0; }
+.release-path { display: flex; flex-wrap: wrap; gap: 9px; margin: 20px 0 14px; color: #54657a; font-size: 0.92rem; }
+.release-path a { color: #145a9f; font-weight: 600; }
 .release-context { font-weight: 600; }
 .release-changes { white-space: pre-wrap; color: #273e5c; margin: 20px 0; font-size: 1rem; }
 .release-summary .release-meta { border-top: 1px solid #e5ebf3; padding-top: 16px; }

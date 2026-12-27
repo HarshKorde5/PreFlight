@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { Link, useOutletContext } from 'react-router-dom'
+import ListStatus from './ListStatus.jsx'
 import IncidentForm from './IncidentForm.jsx'
 import { incidentRequest } from './projects.js'
 import './incidents.css'
@@ -18,29 +20,21 @@ function Resolution({ incident }) {
   )
 }
 
-export default function IncidentsSection({ projectId, components, disabled, onChanged }) {
-  const [incidents, setIncidents] = useState(null)
-  const [loadError, setLoadError] = useState('')
-  const [attempt, setAttempt] = useState(0)
+export default function IncidentsSection() {
+  const { project, components: componentList, incidents: list } = useOutletContext()
+  const { data: incidents, setData: setIncidents } = list
+  const components = componentList.data
+  const projectId = project._id
   const [form, setForm] = useState(null)
   const [pending, setPending] = useState(null)
   const [error, setError] = useState(null)
-  const busy = disabled || !!pending
+  const busy = !!pending
   const names = new Map(components?.map(item => [item._id, item.name]))
 
-  useEffect(() => {
-    let active = true
-    incidentRequest('GET', projectId)
-      .then(result => { if (active) setIncidents(result) })
-      .catch(err => { if (active) setLoadError(err.message) })
-    return () => { active = false }
-  }, [projectId, attempt])
-
   function saved(incident) {
-    setIncidents([incident, ...incidents.filter(item => item._id !== incident._id)])
+    setIncidents(current => [incident, ...current.filter(item => item._id !== incident._id)])
     setForm(null)
     setError(null)
-    onChanged()
   }
 
   async function act(incident, action) {
@@ -52,8 +46,7 @@ export default function IncidentsSection({ projectId, components, disabled, onCh
     try {
       if (action === 'delete') {
         await incidentRequest('DELETE', projectId, id)
-        setIncidents(incidents.filter(item => item._id !== id))
-        onChanged()
+        setIncidents(current => current.filter(item => item._id !== id))
       } else {
         saved(await incidentRequest('PATCH', projectId, id, { status: 'Investigating' }))
       }
@@ -76,23 +69,18 @@ export default function IncidentsSection({ projectId, components, disabled, onCh
         )}
       </div>
 
-      {loadError ? (
-        <div className="incident-error">
-          <p className="error" role="alert">{loadError}</p>
-          <button type="button" className="secondary" onClick={() => {
-            setLoadError('')
-            setAttempt(attempt + 1)
-          }}>Retry</button>
-        </div>
-      ) : !incidents ? (
-        <p role="status">Loading incidents…</p>
+      <ListStatus list={componentList} name="components" />
+      {!incidents ? (
+        <ListStatus list={list} name="incidents" />
       ) : !incidents.length ? (
         <div className="empty-incidents">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M10.3 4.2a2 2 0 0 1 3.4 0l8 14A1.9 1.9 0 0 1 20 21H4a1.9 1.9 0 0 1-1.7-2.8zM12 9v4m0 3.5v.1" />
           </svg>
           <h3>No incidents yet</h3>
-          <p>{components?.length === 0 ? 'Add a component above to record your first incident.' :
+          <p>{components?.length === 0 ? (
+            <><Link to="../components">Add a component</Link> to record your first incident.</>
+          ) :
             'Record a failure and track how it was resolved.'}</p>
         </div>
       ) : (

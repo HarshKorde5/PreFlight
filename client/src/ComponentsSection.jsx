@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import ListStatus from './ListStatus.jsx'
 import ComponentForm from './ComponentForm.jsx'
 import { componentRequest } from './projects.js'
 import './components.css'
@@ -13,27 +15,19 @@ function ComponentIcon() {
   )
 }
 
-export default function ComponentsSection({
-  projectId, disabled, onChanged, components, setComponents, deleteError, setDeleteError,
-}) {
-  const [loadError, setLoadError] = useState('')
-  const [attempt, setAttempt] = useState(0)
+export default function ComponentsSection() {
+  const { project, components: list } = useOutletContext()
+  const { data: components, setData: setComponents } = list
+  const projectId = project._id
+  const [deleteError, setDeleteError] = useState('')
   const [form, setForm] = useState(null)
   const [deleting, setDeleting] = useState(null)
-  const busy = disabled || !!deleting
-
-  useEffect(() => {
-    let active = true
-    componentRequest('GET', projectId)
-      .then(result => { if (active) setComponents(result) })
-      .catch(err => { if (active) setLoadError(err.message) })
-    return () => { active = false }
-  }, [projectId, attempt, setComponents])
+  const busy = !!deleting
 
   function saved(component) {
-    setComponents([component, ...components.filter(item => item._id !== component._id)])
+    setComponents(current => [component, ...current.filter(item => item._id !== component._id)])
     setForm(null)
-    onChanged()
+    setDeleteError('')
   }
 
   async function remove(component) {
@@ -42,8 +36,7 @@ export default function ComponentsSection({
     setDeleteError('')
     try {
       await componentRequest('DELETE', projectId, component._id)
-      setComponents(components.filter(item => item._id !== component._id))
-      onChanged()
+      setComponents(current => current.filter(item => item._id !== component._id))
     } catch (err) {
       setDeleteError(err.message)
     } finally {
@@ -63,16 +56,8 @@ export default function ComponentsSection({
         )}
       </div>
 
-      {loadError ? (
-        <div className="component-error">
-          <p className="error" role="alert">{loadError}</p>
-          <button type="button" className="secondary" onClick={() => {
-            setLoadError('')
-            setAttempt(attempt + 1)
-          }}>Retry</button>
-        </div>
-      ) : !components ? (
-        <p role="status">Loading components…</p>
+      {!components ? (
+        <ListStatus list={list} name="components" />
       ) : components.length === 0 ? (
         <div className="empty-components">
           <ComponentIcon />
