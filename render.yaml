@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: preflight
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix server ci && npm --prefix client ci --include=dev && npm --prefix client run build
+    startCommand: npm --prefix server start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: MONGODB_URI
+        sync: false

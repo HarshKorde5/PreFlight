@@ -2,15 +2,16 @@ import mongoose from 'mongoose'
 import app from './app.js'
 
 const uri = process.env.MONGODB_URI?.trim()
+const host = process.env.RENDER === 'true' ? '0.0.0.0' : '127.0.0.1'
 const port = Number(process.env.PORT ?? 5000)
 
 if (!uri || uri.includes('<')) {
-  console.error('Set MONGODB_URI in server/.env using the Atlas Drivers connection string.')
+  console.error('Set MONGODB_URI in the service environment or server/.env using the Atlas Drivers connection string.')
   process.exit(1)
 }
 
 if (/^mongodb\+srv:\/\//i.test(uri) && !/^mongodb\+srv:\/\/[^/]+\/preflight(?:\?|$)/i.test(uri)) {
-  console.error('Use /preflight before the query string in the Atlas URI in server/.env.')
+  console.error('Use /preflight before the query string in the Atlas URI.')
   process.exit(1)
 }
 
@@ -28,10 +29,10 @@ try {
   process.exit(1)
 }
 
-app.listen(port, '127.0.0.1', (error) => {
+app.listen(port, host, (error) => {
   if (error) {
-    console.error(`Cannot listen on port ${port}. Check PORT in server/.env.`)
+    console.error(`Cannot listen on port ${port}. Check PORT.`)
     process.exit(1)
   }
-  console.log(`PreFlight API listening at http://127.0.0.1:${port}`)
+  console.log(`PreFlight API listening at http://${host}:${port}`)
 })

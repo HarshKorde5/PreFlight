@@ -32,7 +32,7 @@ createRoot(document.getElementById('root')).render(
           <rect x="3" y="4" width="18" height="13" rx="2" />
           <path d="M12 17v4m-4 0h8" />
         </svg>
-        Local development
+        {import.meta.env.DEV ? 'Local development' : 'Live demo'}
       </div>
     </header>
     <Routes>

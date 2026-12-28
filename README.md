@@ -4,7 +4,7 @@
 
 PreFlight is a MERN application backed by MongoDB Atlas that turns resolved incidents into checks for the next release of the same component. A developer records what failed, how it was fixed and what to verify next time. PreFlight saves the checklist and an advisory risk level with each release.
 
-[Run with Atlas](#run-with-atlas) · [Try the workflow](#try-the-workflow) · [Architecture](#architecture) · [Tests](#tests) · [Limitations](#limitations) · [Code0](#code0-development-activities)
+[Run with Atlas](#run-with-atlas) · [Deploy on Render](#deploy-on-render) · [Try the workflow](#try-the-workflow) · [Architecture](#architecture) · [Tests](#tests) · [Limitations](#limitations) · [Code0](#code0-development-activities)
 
 ## Problem statement
 
@@ -12,7 +12,7 @@ Service dependencies and incident knowledge are often scattered across code, log
 
 ## Demo
 
-In this fictional ticketing app, a customer retries a booking after a timeout and receives two tickets. The first release was created while the incident was under investigation. The next release includes a fourth check to catch the same failure.
+The screenshots show a local run. In this fictional ticketing app, a customer retries a booking after a timeout and receives two tickets. The first release was created while the incident was under investigation. The next release includes a fourth check to catch the same failure.
 
 | 1. Resolve the incident | 2. Verify the fix on the next release |
 | --- | --- |
@@ -95,6 +95,19 @@ Both should return `{"status":"ok","database":"connected"}`. If the first reques
 
 **Confirm persistence in Atlas.** Create a fictional project, then open the cluster’s data explorer and find its document in `preflight.projects`. Restart Express and refresh the page. A healthy ping alone cannot tell you which database contains the records. Changing the URI leaves existing local records on your computer.
 
+## Deploy on Render
+
+The [Render Blueprint](render.yaml) runs one Free Node.js web service. It builds the Vite client and starts Express. Express serves the compiled React files and the API on the same origin. The browser keeps using relative `/api` paths. Direct visits to project and release pages load the React Router entry point.
+
+**Use fictional data only.** A public PreFlight instance has no sign-in. Anyone with access to it can read and change shared records. Use a dedicated demo database and an Atlas user with `readWrite` limited to `preflight`.
+
+1. Push your repository with `render.yaml` at its root. In the [Render dashboard](https://dashboard.render.com/), click **New → Blueprint**. Connect the repository and select the branch containing the file.
+2. Check that the plan shows one Free web service. Enter the Atlas application URI for `MONGODB_URI` in the secret field. Include `/preflight` before the query string. Leave out the test URI and any local port setting. Deploy the Blueprint.
+3. Open the new service and select **Connect → Outbound**. Copy all the listed IP ranges into the Atlas project's [IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/). If the first deploy failed while the network rules were pending, retry it once those entries are active.
+4. Open the HTTPS URL shown by Render. The home page should show **All systems operational**. Visit `/api/health` on that same host and expect HTTP 200 with `{"status":"ok","database":"connected"}`. Create a fictional project, refresh its page and verify the record in Atlas.
+
+Render supplies `PORT`, enables production mode and identifies the runtime through `RENDER=true`. Express binds to `0.0.0.0` on Render and stays on loopback for local development. The [free service](https://render.com/docs/free) sleeps after 15 minutes without incoming traffic. Allow about a minute for the first visit after inactivity.
+
 ## Try the workflow
 
 Use a new project and fictional data to reproduce the screenshots.
@@ -110,7 +123,7 @@ Use a new project and fictional data to reproduce the screenshots.
 
 | Layer | Responsibility |
 | --- | --- |
-| [React client](client/src/main.jsx) | React Router selects the page. Forms use local state and [fetch helpers](client/src/projects.js) to call project-scoped endpoints through Vite. Styling uses plain CSS. |
+| [React client](client/src/main.jsx) | React Router selects the page. Forms use local state and [fetch helpers](client/src/projects.js) to call project-scoped endpoints. Vite proxies requests during development. Express serves the built client on Render. Styling uses plain CSS. |
 | [Express API](server/src/app.js) | [Startup](server/src/server.js) connects to MongoDB before listening. [Routes](server/src/routes/projects.js) check ID formats. Controllers validate allowed fields, parent relationships and transitions. |
 | [Release rules](server/src/releaseRules.js) | Two pure JavaScript functions calculate risk and assemble a checklist. The [release controller](server/src/controllers/releases.js) applies them when a release is created. |
 | [Mongoose models](server/src/models) | MongoDB Atlas stores four application collections. Projects own components. Incidents and releases reference both the project and the component. Each release embeds its checklist with a stable ID per item. |
@@ -149,7 +162,7 @@ For a quick rule check without MongoDB, run `(cd server && node --test test/rele
 
 ## Limitations
 
-- The UI and API run on localhost for a trusted developer. Database access requires an internet connection to Atlas. There are no user accounts or access controls.
+- The UI and API run locally or together on Render. Database access requires an internet connection to Atlas. There are no user accounts or access controls. A hosted demo has shared, writable data.
 - Developers enter incidents and deployment outcomes manually. Repository URLs are metadata. PreFlight does not inspect source code, infer dependencies, parse logs or run deployments.
 - A failed outcome does not create an incident automatically. Final outcomes cannot be edited, and releases cannot be deleted.
 - The overview loads whole lists. Project write coordination is local to one API process.
@@ -180,7 +193,7 @@ Code0 pointed out that the form uses `noValidate`. The [submit handler](client/s
 
 Code0 raised an ownership concern. Its example still used Alpha’s project ID in the URL. To check project isolation, the request must use Beta’s project ID with a component belonging to Alpha.
 
-**Verification and outcome.** Both PATCH and DELETE through Beta returned 404. Alpha’s component retained its original name. The controller checks both IDs. User authentication remains outside the scope of this local app.
+**Verification and outcome.** Both PATCH and DELETE through Beta returned 404. Alpha’s component retained its original name. The controller checks both IDs. User authentication remains outside the scope of this demo.
 
 ### 4. Understanding why a project deletion can fail
 
