@@ -2,15 +2,13 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { after, before, test } from 'node:test'
 import mongoose from 'mongoose'
-import app from '../src/app.js'
+import { app, connectTestDatabase, closeTestDatabase, testCollection } from '../test-support/database.js'
 
-const dbName = `preflight_components_test_${new mongoose.Types.ObjectId()}`
 let server
 let url
 
 before(async () => {
-  assert.ok(process.env.MONGODB_URI, 'Copy .env.example to .env and start MongoDB.')
-  await mongoose.connect(process.env.MONGODB_URI, { dbName, serverSelectionTimeoutMS: 3000 })
+  await connectTestDatabase()
   server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   url = `http://127.0.0.1:${server.address().port}/api/projects`
@@ -18,12 +16,7 @@ before(async () => {
 
 after(async () => {
   server?.close()
-  try {
-    // Only remove the temporary database allocated by this test process.
-    if (mongoose.connection.db?.databaseName === dbName) await mongoose.connection.dropDatabase()
-  } finally {
-    await mongoose.disconnect()
-  }
+  await closeTestDatabase()
 })
 
 async function request(method, path, status, body) {
@@ -87,7 +80,7 @@ test('components persist trimmed values, ObjectId references, timestamps and par
   assert.equal(created.description, 'Local service')
   assert.ok(Date.parse(created.createdAt) && Date.parse(created.updatedAt))
   const projectId = new mongoose.Types.ObjectId(project.slice(1))
-  const stored = await mongoose.connection.db.collection('components').findOne({ projectId })
+  const stored = await testCollection('components').findOne({ projectId })
   assert.equal(stored._id.toString(), created._id)
 
   const item = list + '/' + created._id
@@ -160,7 +153,7 @@ test('simultaneous first component creation and project deletion cannot leave an
     fetch(url + project.toUpperCase(), { method: 'DELETE' }),
   ])
   const projectId = new mongoose.Types.ObjectId(project.slice(1))
-  const count = await mongoose.connection.db.collection('components').countDocuments({ projectId })
+  const count = await testCollection('components').countDocuments({ projectId })
   if (create.status === 201) {
     assert.equal(remove.status, 409)
     assert.equal(count, 1)

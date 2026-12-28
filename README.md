@@ -2,9 +2,9 @@
 
 **Every past failure becomes a safeguard for the next release.**
 
-PreFlight is a MERN application that turns resolved incidents into checks for the next release of the same component. A developer records what failed, how it was fixed and what to verify next time. PreFlight saves the checklist and an advisory risk level with each release.
+PreFlight is a MERN application backed by MongoDB Atlas that turns resolved incidents into checks for the next release of the same component. A developer records what failed, how it was fixed and what to verify next time. PreFlight saves the checklist and an advisory risk level with each release.
 
-[Run locally](#run-locally) · [Try the workflow](#try-the-workflow) · [Architecture](#architecture) · [Tests](#tests) · [Limitations](#limitations) · [Code0](#code0-development-activities)
+[Run with Atlas](#run-with-atlas) · [Try the workflow](#try-the-workflow) · [Architecture](#architecture) · [Tests](#tests) · [Limitations](#limitations) · [Code0](#code0-development-activities)
 
 ## Problem statement
 
@@ -29,31 +29,22 @@ In this fictional ticketing app, a customer retries a booking after a timeout an
 - **Release readiness** — Review the risk and tick individual checks while Pending. Completing the last item enables **Mark ready**. Choosing it locks the checklist. A Ready release accepts one final outcome, Successful or Failed.
 - **System health** — Check the Express API and a live MongoDB ping from the home page.
 
-## Run locally
+## Run with Atlas
+
+React and Express run on your computer. Mongoose connects from Express to MongoDB Atlas. The browser never receives the database URI. You do not need a local MongoDB service.
 
 ### Prerequisites
 
-Use Node.js 22.12 or newer with npm, a local MongoDB server, and a modern browser. The commands below use Bash. The project was tested with Node.js 24.24.0, npm 11.21.3 and MongoDB 7.0.24. Git and curl are useful for cloning and checking the API.
+Use Node.js 22.12 or newer with npm, a modern browser, internet access and a running Atlas cluster. The commands use Bash. Start each terminal in the repository root containing `client/` and `server/`.
 
-Start each terminal in the repository root, the directory containing `client/` and `server/`. There is no root npm package.
+### Set up MongoDB Atlas
 
-### Setup
+1. In [MongoDB Atlas](https://cloud.mongodb.com/), create or select a cluster. A Free cluster is sufficient for this demo.
+2. Add the public IP of the machine running Express to the project's IP access list. Update the entry if your network changes.
+3. Create a password-based **database user** with `readWrite` on the `preflight` database. For the full server tests, create a second user with `readWrite` on `preflight_test` only. Use database-specific privileges. Neither user needs project administration rights.
+4. Choose **Connect → Drivers → Node.js**. Copy the SRV connection string. Use the database user's credentials and percent-encode reserved characters in the username and password. Keep the cluster hostname and options Atlas provides. See [Atlas driver instructions](https://www.mongodb.com/docs/atlas/driver-connection/).
 
-On Ubuntu with MongoDB installed as a system service, start it once.
-
-```bash
-sudo systemctl start mongod
-systemctl is-active mongod
-```
-
-Expect `active`. If you installed the `mongod` binary without a service, run the following in its own terminal instead. This starts a local TCP listener. Leave it running.
-
-```bash
-mkdir -p "$HOME/.local/share/preflight/mongo"
-mongod --dbpath "$HOME/.local/share/preflight/mongo" --bind_ip 127.0.0.1 --port 27017 --nounixsocket
-```
-
-Install both sets of dependencies from their lockfiles and create the local configuration on first use.
+### Install and configure
 
 ```bash
 node --version
@@ -61,9 +52,19 @@ npm --version
 (cd server && npm ci)
 (cd client && npm ci)
 test -f server/.env || cp server/.env.example server/.env
+chmod 600 server/.env
+nano server/.env
 ```
 
-The [environment example](server/.env.example) uses `MONGODB_URI=mongodb://127.0.0.1:27017/preflight` and `PORT=5000`. Keep `server/.env` private. The [Vite proxy](client/vite.config.js) forwards `/api` to port 5000, so changing the API port also requires updating the proxy target.
+In `server/.env`, replace the placeholders in the [example](server/.env.example) with your own connection strings. Insert the database name between the host slash and the question mark. If you have an older local configuration, replace the old `MONGODB_URI` line and add the test variable. Keep one line per variable.
+
+```dotenv
+MONGODB_URI="mongodb+srv://<app-user>:<encoded-password>@<cluster-host>/preflight?retryWrites=true&w=majority&appName=PreFlight"
+PORT=5000
+MONGODB_TEST_URI="mongodb+srv://<test-user>:<encoded-password>@<cluster-host>/preflight_test?retryWrites=true&w=majority&appName=PreFlightTests"
+```
+
+Only `MONGODB_URI` is required to run the application. Keep credentials in the ignored server file and never in client variables or Git. The [Vite proxy](client/vite.config.js) expects port 5000. Restart Express after editing the file. Existing shell variables take precedence over the file.
 
 ### Start the application
 
@@ -90,7 +91,9 @@ curl -fsS http://127.0.0.1:5000/api/health
 curl -fsS http://127.0.0.1:5173/api/health
 ```
 
-Both should return `{"status":"ok","database":"connected"}`. If the first request fails, check MongoDB and the API terminal. If only the second fails, check Vite and the proxy port.
+Both should return `{"status":"ok","database":"connected"}`. If the first request fails, check the API terminal, Atlas cluster status, database credentials and IP access list. If only the second fails, check Vite and the proxy port.
+
+**Confirm persistence in Atlas.** Create a fictional project, then open the cluster’s data explorer and find its document in `preflight.projects`. Restart Express and refresh the page. A healthy ping alone cannot tell you which database contains the records. Changing the URI leaves existing local records on your computer.
 
 ## Try the workflow
 
@@ -110,7 +113,7 @@ Use a new project and fictional data to reproduce the screenshots.
 | [React client](client/src/main.jsx) | React Router selects the page. Forms use local state and [fetch helpers](client/src/projects.js) to call project-scoped endpoints through Vite. Styling uses plain CSS. |
 | [Express API](server/src/app.js) | [Startup](server/src/server.js) connects to MongoDB before listening. [Routes](server/src/routes/projects.js) check ID formats. Controllers validate allowed fields, parent relationships and transitions. |
 | [Release rules](server/src/releaseRules.js) | Two pure JavaScript functions calculate risk and assemble a checklist. The [release controller](server/src/controllers/releases.js) applies them when a release is created. |
-| [Mongoose models](server/src/models) | MongoDB stores four collections. Projects own components. Incidents and releases reference both the project and the component. Each release embeds its checklist with a stable ID per item. |
+| [Mongoose models](server/src/models) | MongoDB Atlas stores four application collections. Projects own components. Incidents and releases reference both the project and the component. Each release embeds its checklist with a stable ID per item. |
 
 ### How a release is created
 
@@ -128,7 +131,7 @@ Risk is advisory. Every release starts with **Run relevant tests**, **Verify env
 
 ## Tests
 
-From the repository root, keep MongoDB running and use the local `server/.env`. The test servers use temporary ports. The database tests need permission to create and drop their own uniquely named test databases on a disposable development instance.
+Run these commands from the repository root. The server integration tests require `MONGODB_TEST_URI` with an explicit `/preflight_test` path. They never fall back to the application URI. The [test helper](server/test-support/database.js) gives each suite its own temporary collection names and removes only those collections on normal teardown. No database is dropped. The client tests, build and pure release rule tests need no connection.
 
 ```bash
 (cd server && npm test)
@@ -146,7 +149,7 @@ For a quick rule check without MongoDB, run `(cd server && node --test test/rele
 
 ## Limitations
 
-- Designed for local use by a trusted developer. There are no user accounts or access controls.
+- The UI and API run on localhost for a trusted developer. Database access requires an internet connection to Atlas. There are no user accounts or access controls.
 - Developers enter incidents and deployment outcomes manually. Repository URLs are metadata. PreFlight does not inspect source code, infer dependencies, parse logs or run deployments.
 - A failed outcome does not create an incident automatically. Final outcomes cannot be edited, and releases cannot be deleted.
 - The overview loads whole lists. Project write coordination is local to one API process.

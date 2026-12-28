@@ -2,15 +2,13 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { after, before, test } from 'node:test'
 import mongoose from 'mongoose'
-import app from '../src/app.js'
+import { app, connectTestDatabase, closeTestDatabase, testCollection } from '../test-support/database.js'
 
-const dbName = `preflight_incidents_test_${new mongoose.Types.ObjectId()}`
 let server
 let url
 
 before(async () => {
-  assert.ok(process.env.MONGODB_URI, 'Copy .env.example to .env and start MongoDB.')
-  await mongoose.connect(process.env.MONGODB_URI, { dbName, serverSelectionTimeoutMS: 3000 })
+  await connectTestDatabase()
   server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   url = `http://127.0.0.1:${server.address().port}/api/projects`
@@ -18,12 +16,7 @@ before(async () => {
 
 after(async () => {
   server?.close()
-  try {
-    // Only remove the temporary database allocated by this test process.
-    if (mongoose.connection.db?.databaseName === dbName) await mongoose.connection.dropDatabase()
-  } finally {
-    await mongoose.disconnect()
-  }
+  await closeTestDatabase()
 })
 
 async function request(method, path, status, body) {
@@ -77,7 +70,7 @@ test('create and edit save trimmed details and both ObjectId references in Mongo
   assert.equal(created.resolvedAt, null)
   assert.deepEqual([created.rootCause, created.fix, created.preventionCheck], ['', '', ''])
   assert.ok(Date.parse(created.createdAt) && Date.parse(created.updatedAt))
-  const saved = await mongoose.connection.db.collection('incidents').findOne({
+  const saved = await testCollection('incidents').findOne({
     projectId: new mongoose.Types.ObjectId(created.projectId),
     componentId: new mongoose.Types.ObjectId(componentId),
   })

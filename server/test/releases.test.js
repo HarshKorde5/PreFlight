@@ -2,17 +2,10 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { after, before, test } from 'node:test'
 import mongoose from 'mongoose'
-import app from '../src/app.js'
+import { app, connectTestDatabase, closeTestDatabase, testCollection } from '../test-support/database.js'
 
-const dbName = `preflight_releases_test_${new mongoose.Types.ObjectId()}`
 let server
 let url
-
-async function connectTestDatabase() {
-  assert.ok(process.env.MONGODB_URI, 'Copy .env.example to .env and start MongoDB.')
-  await mongoose.connect(process.env.MONGODB_URI, { dbName, serverSelectionTimeoutMS: 3000 })
-  assert.equal(mongoose.connection.db.databaseName, dbName)
-}
 
 before(async () => {
   await connectTestDatabase()
@@ -23,12 +16,7 @@ before(async () => {
 
 after(async () => {
   server?.close()
-  try {
-    // Only remove the temporary database allocated by this test process.
-    if (mongoose.connection.db?.databaseName === dbName) await mongoose.connection.dropDatabase()
-  } finally {
-    await mongoose.disconnect()
-  }
+  await closeTestDatabase()
 })
 
 async function request(method, path, status, body) {
@@ -88,7 +76,7 @@ test('release stores trimmed metadata, real references, timestamps and distinct 
   assert.ok(Date.parse(release.createdAt) && Date.parse(release.updatedAt))
   assert.equal(release.checklist.length, 3)
   assert.equal(new Set(release.checklist.map(check => check._id)).size, 3)
-  const stored = await mongoose.connection.db.collection('releases').findOne({
+  const stored = await testCollection('releases').findOne({
     projectId: new mongoose.Types.ObjectId(release.projectId),
     componentId: new mongoose.Types.ObjectId(fields.componentId),
   })
