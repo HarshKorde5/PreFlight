@@ -8,9 +8,14 @@ const dbName = `preflight_releases_test_${new mongoose.Types.ObjectId()}`
 let server
 let url
 
-before(async () => {
+async function connectTestDatabase() {
   assert.ok(process.env.MONGODB_URI, 'Copy .env.example to .env and start MongoDB.')
   await mongoose.connect(process.env.MONGODB_URI, { dbName, serverSelectionTimeoutMS: 3000 })
+  assert.equal(mongoose.connection.db.databaseName, dbName)
+}
+
+before(async () => {
+  await connectTestDatabase()
   server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   url = `http://127.0.0.1:${server.address().port}/api/projects`
@@ -276,4 +281,75 @@ test('creating a release concurrently with component deletion cannot leave an or
     assert.deepEqual(releases, [])
     assert.deepEqual(components, [])
   }
+})
+
+test('a Low incident raises only its own component to Medium until resolution', async () => {
+  const parent = await setup()
+  const other = await request('POST', parent.path + '/components', 201, { ...component, name: 'Reports' })
+  await addIncident({ ...parent, componentId: other._id })
+  const incident = await addIncident(parent)
+  await request('PATCH', incident, 200, { status: 'Investigating', severity: 'Low' })
+  const first = await create(parent)
+  assert.equal(first.release.riskLevel, 'Medium')
+  assert.equal(first.release.checklist.length, 3)
+
+  await request('PATCH', incident, 400, { ...resolution, preventionCheck: '   ' })
+  const incidents = await request('GET', parent.path + '/incidents', 200)
+  const current = incidents.find(item => item.componentId === parent.componentId)
+  assert.ok(current)
+  assert.equal(current.status, 'Investigating')
+  assert.equal(current.resolvedAt, null)
+
+  await request('PATCH', incident, 200, { ...resolution, preventionCheck: 'Check retry timeout' })
+  const next = await request('POST', parent.list, 201, { ...parent.fields, version: 'v2' })
+  assert.equal(next.riskLevel, 'Low')
+  assert.deepEqual(next.checklist.slice(3).map(item => item.description), ['Check retry timeout'])
+  assert.deepEqual(await request('GET', first.item, 200), first.release)
+})
+
+test('a single unchecked prevention check blocks Ready even after its incident is deleted', async () => {
+  const parent = await setup()
+  const incident = await addIncident(parent, 'Verify timeout recovery')
+  const { item, checks, statusPath } = await create(parent)
+  assert.equal(checks.length, 4)
+  await request('DELETE', incident, 204)
+  for (const path of checks.slice(0, 3)) await request('PATCH', path, 200, { completed: true })
+  const pending = await request('GET', item, 200)
+  assert.equal(pending.status, 'Pending')
+  assert.equal(pending.checklist[3].description, 'Verify timeout recovery')
+  assert.deepEqual(pending.checklist.map(check => check.completed), [true, true, true, false])
+  await request('PATCH', statusPath, 409, { status: 'Ready' })
+  assert.deepEqual(await request('GET', item, 200), pending)
+
+  const complete = await request('PATCH', checks[3], 200, { completed: true })
+  assert.equal(complete.status, 'Pending')
+  await request('PATCH', statusPath, 409, { status: 'Failed' })
+  const ready = await request('PATCH', statusPath, 200, { status: 'Ready' })
+  assert.equal(ready.status, 'Ready')
+  await request('PATCH', checks[3], 409, { completed: false })
+  assert.deepEqual(await request('GET', item, 200), ready)
+})
+
+test('a final release keeps its original risk, item IDs and ticks after reconnecting to MongoDB', async () => {
+  const parent = await setup()
+  const resolved = await addIncident(parent, 'Verify retry count')
+  const open = await addIncident(parent)
+  const { item, release, checks, statusPath } = await create(parent)
+  assert.equal(release.riskLevel, 'High')
+  assert.equal(release.checklist[3].description, 'Verify retry count')
+  for (const path of checks) await request('PATCH', path, 200, { completed: true })
+  await request('PATCH', statusPath, 200, { status: 'Ready' })
+  const final = await request('PATCH', statusPath, 200, { status: 'Failed' })
+  assert.equal(final.status, 'Failed')
+  assert.equal(final.riskLevel, release.riskLevel)
+  assert.deepEqual(final.checklist, release.checklist.map(check => ({ ...check, completed: true })))
+  await request('PATCH', resolved, 200, { preventionCheck: 'Check retry delay' })
+  await request('DELETE', open, 204)
+
+  await mongoose.disconnect()
+  await connectTestDatabase()
+  assert.deepEqual(await request('GET', item, 200), final)
+  await request('PATCH', statusPath, 409, { status: 'Successful' })
+  await request('PATCH', checks[3], 409, { completed: false })
+  assert.deepEqual(await request('GET', parent.list, 200), [final])
 })

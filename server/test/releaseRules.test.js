@@ -40,3 +40,30 @@ test('defaults come first, only resolutions contribute, and first readable spell
   checks[0].completed = true
   assert.deepEqual(buildChecklist([]), defaults.map(description => ({ description, completed: false })))
 })
+
+test('resolving the last High incident lowers risk only as far as the remaining work allows', () => {
+  const low = { status: 'Open', severity: 'Low' }
+  const high = { status: 'Investigating', severity: 'High' }
+  const resolvedHigh = { ...high, status: 'Resolved' }
+  const resolvedLow = { ...low, status: 'Resolved' }
+
+  assert.equal(calculateRisk('Low', [low, high]), 'High')
+  assert.equal(calculateRisk('Low', [high, low]), 'High')
+  assert.equal(calculateRisk('Low', [resolvedHigh, low]), 'Medium')
+  assert.equal(calculateRisk('Low', [resolvedHigh, resolvedLow]), 'Low')
+  assert.equal(calculateRisk('Medium', [resolvedHigh, resolvedLow]), 'Medium')
+})
+
+test('similar checks stay distinct while equivalent wording keeps its first position', () => {
+  const incidents = [
+    'Run relevant tests on staging',
+    'Verify API limits',
+    ' RUN\tRELEVANT\nTESTS   on staging ',
+    'Run relevant tests on production',
+    'verify  api limits',
+  ].map(preventionCheck => ({ status: 'Resolved', preventionCheck }))
+
+  assert.deepEqual(buildChecklist(incidents).map(item => item.description), [
+    ...defaults, 'Run relevant tests on staging', 'Verify API limits', 'Run relevant tests on production',
+  ])
+})
